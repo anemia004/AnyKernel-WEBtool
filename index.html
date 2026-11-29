@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AnyKernel-WEBtool ZIP Builder</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 0 16px;
+    }
+    .box {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 24px;
+    }
+    h1 {
+      font-size: 1.25rem;
+      margin: 0 0 8px;
+    }
+    p {
+      color: #94a3b8;
+      font-size: 0.9rem;
+      margin: 0 0 18px;
+      line-height: 1.45;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      margin: 14px 0 6px;
+    }
+    input[type="file"],
+    input[type="text"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    button {
+      margin-top: 20px;
+      width: 100%;
+      padding: 12px;
+      border: 0;
+      border-radius: 8px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled {
+      background: #475569;
+      cursor: not-allowed;
+    }
+    #status {
+      margin-top: 14px;
+      font-size: 0.85rem;
+      color: #38bdf8;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>AnyKernel-WEBtool Browser ZIP Builder</h1>
+    <p>
+      Pulls AnyKernel3 files from <code>anemia004/AnyKernel-WEBtool</code>, injects your uploaded
+      <code>Image.gz-dtb</code> at the archive root, and builds a flashable ZIP locally in your browser.
+    </p>
+
+    <label for="kernelInput">1. Kernel Binary (<code>Image.gz-dtb</code>) *</label>
+    <input type="file" id="kernelInput" />
+
+    <label for="dtboInput">2. Optional <code>dtbo.img</code></label>
+    <input type="file" id="dtboInput" />
+
+    <label for="outName">3. Output ZIP Filename</label>
+    <input type="text" id="outName" value="OPPO-A31-Kernel-AnyKernel3.zip" />
+
+    <button id="packBtn" disabled>Create & Download Flashable ZIP</button>
+    <div id="status">Select Image.gz-dtb to enable ZIP creation.</div>
+  </div>
+
+  <script>
+    const OWNER = "anemia004";
+    const REPO = "AnyKernel-WEBtool";
+    const BRANCH = "main";
+
+    const SKIP_PATHS = new Set([
+      "index.html",
+      "README.md",
+      "LICENSE",
+      ".github/FUNDING.yml"
+    ]);
+
+    const kernelInput = document.getElementById("kernelInput");
+    const dtboInput = document.getElementById("dtboInput");
+    const outName = document.getElementById("outName");
+    const packBtn = document.getElementById("packBtn");
+    const statusEl = document.getElementById("status");
+
+    kernelInput.addEventListener("change", () => {
+      const file = kernelInput.files[0];
+      packBtn.disabled = !file;
+      if (file) {
+        statusEl.textContent = `Selected: ${file.name} (${(file.size / 1048576).toFixed(2)} MB)`;
+      }
+    });
+
+    async function getRepoFilesRecursive(path = "") {
+      const apiUrl = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${path}?ref=${BRANCH}`;
+      const res = await fetch(apiUrl);
+      if (!res.ok) {
+        throw new Error(`GitHub API error (${res.status}) while listing "${path || "root"}". Check branch name (${BRANCH}).`);
+      }
+      const entries = await res.json();
+      let files = [];
+
+      for (const item of entries) {
+        if (item.type === "dir") {
+          const nested = await getRepoFilesRecursive(item.path);
+          files = files.concat(nested);
+        } else if (item.type === "file") {
+          if (SKIP_PATHS.has(item.path)) continue;
+          if (item.path.endsWith("/placeholder") || item.name === "placeholder") continue;
+          files.push(item.path);
+        }
+      }
+      return files;
+    }
+
+    packBtn.addEventListener("click", async () => {
+      const kernelFile = kernelInput.files[0];
+      if (!kernelFile) return;
+
+      packBtn.disabled = true;
+      try {
+        statusEl.textContent = "Scanning repository files...";
+        const filePaths = await getRepoFilesRecursive("");
+        const zip = new JSZip();
+
+        let done = 0;
+        for (const repoPath of filePaths) {
+          done += 1;
+          statusEl.textContent = `Fetching ${done}/${filePaths.length}: ${repoPath}`;
+          const rawUrl = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${repoPath}`;
+          const resp = await fetch(rawUrl);
+          if (!resp.ok) {
+            throw new Error(`Failed to fetch ${repoPath} (HTTP ${resp.status})`);
+          }
+          const buf = await resp.arrayBuffer();
+          zip.file(repoPath, buf);
+        }
+
+        statusEl.textContent = "Adding Image.gz-dtb to archive root...";
+        zip.file("Image.gz-dtb", await kernelFile.arrayBuffer());
+
+        if (dtboInput.files[0]) {
+          statusEl.textContent = "Adding dtbo.img to archive root...";
+          zip.file("dtbo.img", await dtboInput.files[0].arrayBuffer());
+        }
+
+        const blob = await zip.generateAsync(
+          { type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } },
+          (meta) => {
+            statusEl.textContent = `Compressing ZIP in browser: ${Math.round(meta.percent)}%`;
+          }
+        );
+
+        const filename = (outName.value || "OPPO-A31-Kernel-AnyKernel3.zip").trim();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename.endsWith(".zip") ? filename : `${filename}.zip`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+
+        statusEl.textContent = `Done! Downloaded ${link.download} — ready to flash in PBRP.`;
+      } catch (err) {
+        statusEl.textContent = `Error: ${err.message}`;
+      } finally {
+        packBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
