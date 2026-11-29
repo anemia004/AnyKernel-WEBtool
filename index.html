@@ -3,53 +3,61 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AnyKernel-WEBtool ZIP Builder</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <title>AnyKernel-WEBtool | fflate ZIP Builder</title>
+  <script src="./fflate.min.js"></script>
   <style>
+    * { box-sizing: border-box; }
     body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
-      max-width: 600px;
-      margin: 40px auto;
-      padding: 0 16px;
-    }
-    .box {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 12px;
+      margin: 0;
+      min-height: 100vh;
+      background: #0b1120;
+      color: #f1f5f9;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       padding: 24px;
     }
-    h1 {
-      font-size: 1.25rem;
-      margin: 0 0 8px;
+    .card {
+      width: 100%;
+      max-width: 620px;
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
     }
-    p {
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.35rem;
+    }
+    .sub {
+      margin: 0 0 22px;
       color: #94a3b8;
-      font-size: 0.9rem;
-      margin: 0 0 18px;
-      line-height: 1.45;
+      font-size: 0.92rem;
+      line-height: 1.5;
     }
     label {
       display: block;
-      font-size: 0.85rem;
-      color: #cbd5e1;
       margin: 14px 0 6px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: #e2e8f0;
     }
     input[type="file"],
     input[type="text"] {
       width: 100%;
-      box-sizing: border-box;
-      padding: 10px;
+      padding: 10px 12px;
       border-radius: 8px;
-      border: 1px solid #475569;
-      background: #0f172a;
+      border: 1px solid #374151;
+      background: #0b1120;
       color: #f8fafc;
+      font-size: 0.9rem;
     }
     button {
-      margin-top: 20px;
+      margin-top: 22px;
       width: 100%;
-      padding: 12px;
+      padding: 12px 16px;
       border: 0;
       border-radius: 8px;
       background: #2563eb;
@@ -58,141 +66,153 @@
       font-weight: 600;
       cursor: pointer;
     }
+    button:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
     button:disabled {
-      background: #475569;
+      background: #334155;
+      color: #94a3b8;
       cursor: not-allowed;
     }
-    #status {
-      margin-top: 14px;
-      font-size: 0.85rem;
+    .log {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #0b1120;
+      border: 1px solid #1f2937;
       color: #38bdf8;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
       white-space: pre-wrap;
       word-break: break-word;
     }
   </style>
 </head>
 <body>
-  <div class="box">
-    <h1>AnyKernel-WEBtool Browser ZIP Builder</h1>
-    <p>
-      Pulls AnyKernel3 files from <code>anemia004/AnyKernel-WEBtool</code>, injects your uploaded
-      <code>Image.gz-dtb</code> at the archive root, and builds a flashable ZIP locally in your browser.
+  <div class="card">
+    <h1>AnyKernel-WEBtool ZIP Packer (fflate)</h1>
+    <p class="sub">
+      Uses local <code>fflate.min.js</code> and template files from
+      <code>anemia004/AnyKernel-WEBtool</code> to pack your uploaded
+      <code>Image.gz-dtb</code> into a recovery-flashable ZIP in your browser.
     </p>
 
-    <label for="kernelInput">1. Kernel Binary (<code>Image.gz-dtb</code>) *</label>
-    <input type="file" id="kernelInput" />
+    <label for="kernelFile">Kernel Binary (<code>Image.gz-dtb</code>) *</label>
+    <input type="file" id="kernelFile" />
 
-    <label for="dtboInput">2. Optional <code>dtbo.img</code></label>
-    <input type="file" id="dtboInput" />
+    <label for="dtboFile">Optional <code>dtbo.img</code></label>
+    <input type="file" id="dtboFile" />
 
-    <label for="outName">3. Output ZIP Filename</label>
-    <input type="text" id="outName" value="OPPO-A31-Kernel-AnyKernel3.zip" />
+    <label for="zipName">Output ZIP Name</label>
+    <input type="text" id="zipName" value="OPPO-A31-Kernel-AK3.zip" />
 
-    <button id="packBtn" disabled>Create & Download Flashable ZIP</button>
-    <div id="status">Select Image.gz-dtb to enable ZIP creation.</div>
+    <button id="buildBtn" disabled>Generate & Download ZIP</button>
+    <div class="log" id="log">Waiting for Image.gz-dtb selection...</div>
   </div>
 
   <script>
     const OWNER = "anemia004";
     const REPO = "AnyKernel-WEBtool";
-    const BRANCH = "main";
-
-    const SKIP_PATHS = new Set([
+    const SKIP = new Set([
       "index.html",
+      "fflate.min.js",
       "README.md",
       "LICENSE",
       ".github/FUNDING.yml"
     ]);
 
-    const kernelInput = document.getElementById("kernelInput");
-    const dtboInput = document.getElementById("dtboInput");
-    const outName = document.getElementById("outName");
-    const packBtn = document.getElementById("packBtn");
-    const statusEl = document.getElementById("status");
+    const kernelFile = document.getElementById("kernelFile");
+    const dtboFile = document.getElementById("dtboFile");
+    const zipName = document.getElementById("zipName");
+    const buildBtn = document.getElementById("buildBtn");
+    const logEl = document.getElementById("log");
 
-    kernelInput.addEventListener("change", () => {
-      const file = kernelInput.files[0];
-      packBtn.disabled = !file;
-      if (file) {
-        statusEl.textContent = `Selected: ${file.name} (${(file.size / 1048576).toFixed(2)} MB)`;
-      }
+    kernelFile.addEventListener("change", () => {
+      const f = kernelFile.files[0];
+      buildBtn.disabled = !f;
+      logEl.textContent = f
+        ? `Selected ${f.name} (${(f.size / 1048576).toFixed(2)} MB). Ready to pack.`
+        : "Waiting for Image.gz-dtb selection...";
     });
 
-    async function getRepoFilesRecursive(path = "") {
-      const apiUrl = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${path}?ref=${BRANCH}`;
-      const res = await fetch(apiUrl);
-      if (!res.ok) {
-        throw new Error(`GitHub API error (${res.status}) while listing "${path || "root"}". Check branch name (${BRANCH}).`);
-      }
-      const entries = await res.json();
-      let files = [];
-
-      for (const item of entries) {
-        if (item.type === "dir") {
-          const nested = await getRepoFilesRecursive(item.path);
-          files = files.concat(nested);
-        } else if (item.type === "file") {
-          if (SKIP_PATHS.has(item.path)) continue;
-          if (item.path.endsWith("/placeholder") || item.name === "placeholder") continue;
-          files.push(item.path);
-        }
-      }
-      return files;
+    async function resolveBranch() {
+      const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}`);
+      if (!res.ok) throw new Error(`Repo lookup failed (HTTP ${res.status}).`);
+      const data = await res.json();
+      return data.default_branch || "main";
     }
 
-    packBtn.addEventListener("click", async () => {
-      const kernelFile = kernelInput.files[0];
-      if (!kernelFile) return;
+    async function listFiles(branch, dir = "") {
+      const url = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${dir}?ref=${branch}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Listing "${dir || "root"}" failed (HTTP ${res.status}).`);
+      const items = await res.json();
+      let paths = [];
+      for (const item of items) {
+        if (item.type === "dir") {
+          paths = paths.concat(await listFiles(branch, item.path));
+        } else if (item.type === "file") {
+          if (SKIP.has(item.path) || item.name === "placeholder") continue;
+          paths.push(item.path);
+        }
+      }
+      return paths;
+    }
 
-      packBtn.disabled = true;
+    buildBtn.addEventListener("click", async () => {
+      const kFile = kernelFile.files[0];
+      if (!kFile) return;
+
+      if (typeof fflate === "undefined" || typeof fflate.zipSync !== "function") {
+        logEl.textContent = "Error: fflate.min.js did not load. Check that fflate.min.js is in the repo root.";
+        return;
+      }
+
+      buildBtn.disabled = true;
       try {
-        statusEl.textContent = "Scanning repository files...";
-        const filePaths = await getRepoFilesRecursive("");
-        const zip = new JSZip();
+        logEl.textContent = "Detecting default branch...";
+        const branch = await resolveBranch();
 
-        let done = 0;
-        for (const repoPath of filePaths) {
-          done += 1;
-          statusEl.textContent = `Fetching ${done}/${filePaths.length}: ${repoPath}`;
-          const rawUrl = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${repoPath}`;
-          const resp = await fetch(rawUrl);
-          if (!resp.ok) {
-            throw new Error(`Failed to fetch ${repoPath} (HTTP ${resp.status})`);
-          }
-          const buf = await resp.arrayBuffer();
-          zip.file(repoPath, buf);
+        logEl.textContent = `Fetching template file list from ${branch}...`;
+        const fileList = await listFiles(branch, "");
+        const archiveEntries = {};
+
+        for (let i = 0; i < fileList.length; i++) {
+          const p = fileList[i];
+          logEl.textContent = `Fetching (${i + 1}/${fileList.length}): ${p}`;
+          const rawRes = await fetch(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${branch}/${p}`);
+          if (!rawRes.ok) throw new Error(`Failed fetching ${p} (HTTP ${rawRes.status}).`);
+          archiveEntries[p] = new Uint8Array(await rawRes.arrayBuffer());
         }
 
-        statusEl.textContent = "Adding Image.gz-dtb to archive root...";
-        zip.file("Image.gz-dtb", await kernelFile.arrayBuffer());
+        logEl.textContent = "Adding Image.gz-dtb...";
+        archiveEntries["Image.gz-dtb"] = new Uint8Array(await kFile.arrayBuffer());
 
-        if (dtboInput.files[0]) {
-          statusEl.textContent = "Adding dtbo.img to archive root...";
-          zip.file("dtbo.img", await dtboInput.files[0].arrayBuffer());
+        if (dtboFile.files[0]) {
+          logEl.textContent = "Adding dtbo.img...";
+          archiveEntries["dtbo.img"] = new Uint8Array(await dtboFile.files[0].arrayBuffer());
         }
 
-        const blob = await zip.generateAsync(
-          { type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } },
-          (meta) => {
-            statusEl.textContent = `Compressing ZIP in browser: ${Math.round(meta.percent)}%`;
-          }
-        );
+        logEl.textContent = "Packing ZIP with fflate...";
+        const zippedBytes = fflate.zipSync(archiveEntries);
+        const blob = new Blob([zippedBytes], { type: "application/zip" });
 
-        const filename = (outName.value || "OPPO-A31-Kernel-AnyKernel3.zip").trim();
+        const rawName = (zipName.value || "OPPO-A31-Kernel-AK3.zip").trim();
+        const finalName = rawName.toLowerCase().endsWith(".zip") ? rawName : `${rawName}.zip`;
         const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = filename.endsWith(".zip") ? filename : `${filename}.zip`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = finalName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60000);
 
-        statusEl.textContent = `Done! Downloaded ${link.download} — ready to flash in PBRP.`;
+        logEl.textContent = `Done! Downloaded ${finalName} (${(blob.size / 1048576).toFixed(2)} MB).`;
       } catch (err) {
-        statusEl.textContent = `Error: ${err.message}`;
+        logEl.textContent = `Error: ${err.message}`;
       } finally {
-        packBtn.disabled = false;
+        buildBtn.disabled = false;
       }
     });
   </script>
