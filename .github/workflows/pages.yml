@@ -2,13 +2,13 @@ name: Build & Deploy AnyKernel-WEBtool
 
 on:
   push:
-    branches:
-      - main
-      - master
+    branches: [main, master]
   workflow_dispatch:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 concurrency:
   group: "pages"
@@ -19,41 +19,56 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
 
-      - name: Stage website & build ak3-base.zip
+      - name: Verify required files exist
         run: |
-          mkdir -p _site
-          cp index.html fflate.min.js _site/
-
-          ITEMS=(META-INF tools anykernel.sh)
-          for dir in modules patch ramdisk; do
-            if [ -d "$dir" ]; then
-              ITEMS+=("$dir")
+          set -e
+          for f in index.html fflate.min.js anykernel.sh LICENSE; do
+            if [ ! -f "$f" ]; then
+              echo "::error file=$f::Missing required file '$f' at repo root"
+              exit 1
             fi
           done
 
-          zip -r -9 _site/ak3-base.zip "${ITEMS[@]}" -x "*/placeholder" "placeholder"
+      - name: Stage website & build ak3-base.zip
+        run: |
+          set -euo pipefail
+          mkdir -p _site
+          cp index.html fflate.min.js _site/
+
+          # LICENSE is legally required in every redistributed AnyKernel3 zip
+          ITEMS=(META-INF tools anykernel.sh LICENSE)
+          for opt in README.md modules patch ramdisk; do
+            if [ -e "$opt" ]; then ITEMS+=("$opt"); fi
+          done
+
+          echo "Packaging: ${ITEMS[*]}"
+          zip -r -9 _site/ak3-base.zip "${ITEMS[@]}" \
+            -x "*/placeholder" "placeholder"
+
+          sha256sum _site/ak3-base.zip | awk '{print $1}' > _site/ak3-base.zip.sha256
+
+          echo "--- _site ---"
           ls -lh _site/
+          echo "--- ak3-base.zip contents ---"
+          unzip -l _site/ak3-base.zip
 
       - name: Setup GitHub Pages
-        uses: actions/configure-pages@v6
+        uses: actions/configure-pages@v5
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@v3
         with:
           path: "_site"
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@v4
