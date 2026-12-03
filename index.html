@@ -1,513 +1,1241 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AnyKernel-WEBtool | Universal Kernel ZIP Builder</title>
-  <script src="./fflate.min.js"></script>
-  <style>
-    :root {
-      --bg: #090d16; --panel: #111827; --panel-2: #0f172a;
-      --border: #1f2937; --border-hi: #3b82f6;
-      --text: #f1f5f9; --muted: #94a3b8;
-      --accent: #2563eb; --accent-hover: #1d4ed8;
-      --ok: #34d399; --err: #f87171;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; min-height: 100vh;
-      background: radial-gradient(circle at top, #131c31 0%, var(--bg) 55%);
-      color: var(--text);
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      padding: 28px 16px 48px;
-    }
-    .wrap { max-width: 780px; margin: 0 auto; }
-    header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
-    h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; }
-    .badge { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; background: #172554; border: 1px solid #1e40af; color: #93c5fd; }
-    .subtitle { margin: 6px 0 0; color: var(--muted); font-size: 0.92rem; }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 16px; box-shadow: 0 14px 36px rgba(0,0,0,0.35); }
-    .section-title { margin: 0 0 14px; font-size: 0.95rem; font-weight: 600; color: #e2e8f0; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .dropzone { border: 2px dashed #334155; border-radius: 12px; padding: 26px 18px; text-align: center; background: var(--panel-2); cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
-    .dropzone.dragover { border-color: var(--border-hi); background: #172036; }
-    .dropzone strong { display: block; margin-bottom: 4px; font-size: 0.96rem; }
-    .dropzone span { color: var(--muted); font-size: 0.84rem; }
-    .file-pill { margin-top: 10px; display: inline-block; padding: 5px 10px; border-radius: 8px; background: #064e3b; color: #a7f3d0; font-size: 0.82rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
-    label { display: block; font-size: 0.83rem; color: #cbd5e1; margin-bottom: 6px; font-weight: 500; }
-    input[type="text"], input[type="file"], select, textarea { width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid #334155; background: var(--panel-2); color: var(--text); font-size: 0.88rem; font-family: inherit; }
-    textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; min-height: 240px; resize: vertical; line-height: 1.45; }
-    .checks { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 14px; }
-    .check-item { display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; color: #cbd5e1; cursor: pointer; }
-    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
-    button { padding: 11px 16px; border: 0; border-radius: 9px; font-weight: 600; font-size: 0.92rem; cursor: pointer; }
-    .btn-primary { flex: 1; background: var(--accent); color: #fff; }
-    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
-    .btn-primary:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
-    .btn-secondary { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
-    .btn-secondary:hover { background: #273449; }
-    .log { margin-top: 14px; padding: 12px; border-radius: 9px; background: var(--panel-2); border: 1px solid var(--border); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; color: #38bdf8; }
-    .log.ok { color: var(--ok); }
-    .log.err { color: var(--err); }
-    .hash-box { margin-top: 12px; display: none; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 8px; background: #0c1a14; border: 1px solid #065f46; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem; color: #a7f3d0; }
-    .hash-box code { word-break: break-all; }
-    details summary { cursor: pointer; font-size: 0.88rem; color: #93c5fd; user-select: none; }
-    .hidden { display: none; }
-    .hint { margin-top: 6px; font-size: 0.76rem; line-height: 1.4; color: var(--muted); }
-    .hint code { color: #93c5fd; font-size: 0.74rem; }
-    .hint strong { color: #cbd5e1; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AnyKernel::WEBtool — Build flashable kernel zips</title>
+<script src="./fflate.min.js"></script>
+<style>
+  /* ================================================================
+     Palette — one accent, three surfaces, two text tones
+     ================================================================ */
+  :root {
+    --bg:          #0d0d0f;
+    --surface:     #16161a;
+    --surface-hi:  #1e1e23;
+    --border:      #28282e;
+    --border-hi:   #38383f;
+    --text:        #e5e4e2;
+    --text-dim:    #8a8a8f;
+    --text-muted:  #5a5a62;
+    --accent:      #e0a458;
+    --accent-hi:   #edb56b;
+    --accent-soft: rgba(224, 164, 88, 0.10);
+    --success:     #7db37d;
+    --danger:      #cf6d63;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100vh;
+    padding: 32px 16px 48px;
+  }
+
+  .app { max-width: 640px; margin: 0 auto; }
+
+  /* ================================================================
+     Header — flex, not absolute
+     ================================================================ */
+  .app-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .brand h1 {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+    margin-bottom: 4px;
+  }
+  .brand h1 .mono {
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-weight: 500;
+    color: var(--text-dim);
+  }
+  .brand p {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.4;
+  }
+  .version {
+    display: inline-block;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 10.5px;
+    color: var(--text-muted);
+    padding: 1px 5px;
+    background: var(--surface-hi);
+    border-radius: 3px;
+    margin-left: 6px;
+    vertical-align: 1px;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11.5px;
+    font-weight: 500;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    white-space: nowrap;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.2s ease, border-color 0.2s ease;
+  }
+  .status-badge .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    display: inline-block;
+    margin-right: 7px;
+    flex-shrink: 0;
+  }
+  .status-badge.ready  { color: var(--success); border-color: rgba(125, 179, 125, 0.28); }
+  .status-badge.loading { color: var(--text-dim); }
+  .status-badge.error  { color: var(--danger); border-color: rgba(207, 109, 99, 0.28); }
+
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-dim);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    flex-shrink: 0;
+  }
+  .icon-btn:hover  { background: var(--surface-hi); color: var(--text); border-color: var(--border-hi); }
+  .icon-btn:active { background: var(--surface-hi); color: var(--text); }
+
+  /* ================================================================
+     Panels — solid surfaces, subtle borders, real shadows
+     ================================================================ */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 12px;
+  }
+
+  .panel-head { margin-bottom: 16px; }
+  .panel-head h2 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-bottom: 3px;
+    line-height: 1.3;
+  }
+  .panel-head p {
+    font-size: 12.5px;
+    color: var(--text-dim);
+    line-height: 1.45;
+  }
+
+  /* ================================================================
+     Dropzone
+     ================================================================ */
+  .dropzone {
+    border: 1.5px dashed var(--border-hi);
+    border-radius: 10px;
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    background: rgba(0, 0, 0, 0.12);
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .dropzone:hover      { border-color: var(--accent); background: var(--accent-soft); }
+  .dropzone.dragover   { border-color: var(--accent); background: var(--accent-soft); }
+  .dropzone-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .dropzone-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+
+  .file-pill {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 5px 12px;
+    background: var(--accent-soft);
+    border: 1px solid rgba(224, 164, 88, 0.28);
+    border-radius: 6px;
+    color: var(--accent);
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 11.5px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ================================================================
+     Detected panel — feels like an annotation, not a card
+     ================================================================ */
+  #decisionPanel {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.015);
+    border: 1px solid var(--border);
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+  #decisionPanel.detected {
+    background: var(--accent-soft);
+    border-color: rgba(224, 164, 88, 0.18);
+    border-left: 3px solid var(--accent);
+    color: var(--text-dim);
+    padding-left: 14px;
+  }
+  .detected-kind {
+    font-weight: 600;
+    color: var(--text);
+    font-size: 13px;
+    margin-bottom: 4px;
+    line-height: 1.35;
+  }
+  .detected-reason code {
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.92em;
+    color: var(--accent);
+    padding: 1px 4px;
+    background: rgba(224, 164, 88, 0.08);
+    border-radius: 3px;
+  }
+
+  /* ================================================================
+     Form fields
+     ================================================================ */
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .row + .row { margin-top: 12px; }
+
+  @media (max-width: 520px) { .row { grid-template-columns: 1fr; } }
+
+  .field { display: block; }
+  .field > span {
+    display: block;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+
+  input[type="text"],
+  input[type="file"],
+  select,
+  textarea {
+    width: 100%;
+    padding: 8px 10px;
+    background: var(--surface-hi);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    min-height: 36px;
+  }
+  input[type="text"]:hover,
+  select:hover { border-color: var(--border-hi); }
+
+  input[type="text"]:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(224, 164, 88, 0.12);
+  }
+
+  input[type="file"] {
+    padding: 6px 10px;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  select {
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%238a8a8f' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 28px;
+  }
+
+  .help {
+    display: block;
+    margin-top: 5px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+  .help code {
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.94em;
+    color: var(--text-dim);
+    padding: 1px 3px;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 3px;
+  }
+
+  /* ================================================================
+     Field groups
+     ================================================================ */
+  .field-group {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .group-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  /* ================================================================
+     Checkboxes
+     ================================================================ */
+  .checkboxes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--surface-hi);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 12.5px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+    user-select: none;
+  }
+  .checkbox:hover { border-color: var(--border-hi); color: var(--text); }
+  .checkbox input { accent-color: var(--accent); margin: 0; cursor: pointer; }
+
+  /* ================================================================
+     Details / summary
+     ================================================================ */
+  details { margin-top: 16px; }
+  details summary {
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--text-dim);
+    padding: 6px 0;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    user-select: none;
+    transition: color 0.15s ease;
+  }
+  details summary:hover { color: var(--text); }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before {
+    content: '';
+    width: 0;
+    height: 0;
+    border-left: 4px solid currentColor;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    transition: transform 0.15s ease;
+    flex-shrink: 0;
+  }
+  details[open] summary::before { transform: rotate(90deg); }
+
+  textarea {
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 11.5px;
+    line-height: 1.55;
+    min-height: 200px;
+    resize: vertical;
+    margin-top: 8px;
+  }
+
+  /* ================================================================
+     Build button
+     ================================================================ */
+  .primary {
+    width: 100%;
+    padding: 12px 20px;
+    background: var(--accent);
+    color: #1a1410;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    letter-spacing: -0.005em;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+  .primary:hover:not(:disabled)  { background: var(--accent-hi); }
+  .primary:active:not(:disabled) { transform: translateY(1px); }
+  .primary:disabled {
+    background: var(--surface-hi);
+    color: var(--text-muted);
+    cursor: not-allowed;
+  }
+
+  /* ================================================================
+     Log
+     ================================================================ */
+  .status-log {
+    margin-top: 12px;
+    padding: 12px 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: var(--text-muted);
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 240px;
+    overflow-y: auto;
+    transition: color 0.2s ease, border-color 0.2s ease;
+  }
+  .status-log.ok    { color: var(--success); border-color: rgba(125, 179, 125, 0.22); }
+  .status-log.error { color: var(--danger);  border-color: rgba(207, 109, 99, 0.22); }
+
+  /* ================================================================
+     Hash row
+     ================================================================ */
+  .hash-row {
+    display: none;
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: var(--surface-hi);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .hash-row.visible { display: flex; }
+  .hash-row code {
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    word-break: break-all;
+    flex: 1;
+    min-width: 0;
+  }
+  .btn-text {
+    padding: 4px 10px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text-dim);
+    font-size: 11px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+  }
+  .btn-text:hover { color: var(--text); border-color: var(--border-hi); }
+  .btn-text.danger { color: var(--danger); border-color: rgba(207, 109, 99, 0.3); }
+  .btn-text.danger:hover { color: var(--danger); background: rgba(207, 109, 99, 0.08); border-color: rgba(207, 109, 99, 0.4); }
+
+  /* ================================================================
+     Modal — position: fixed to viewport, no clipping
+     ================================================================ */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    padding: 16px;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: auto; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    width: 100%;
+    max-width: 380px;
+    transform: scale(0.96);
+    transition: transform 0.2s ease;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+  }
+  .modal-overlay.open .modal { transform: scale(1); }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    gap: 12px;
+  }
+  .modal-head h2 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .modal-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .modal-row:last-of-type { border-bottom: none; }
+  .modal-row > span:first-child {
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .mono-value {
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 12px;
+    color: var(--text);
+  }
+
+  .about-box {
+    display: none;
+    margin-top: 12px;
+    padding: 12px 14px;
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--text-dim);
+  }
+  .about-box.visible { display: block; }
+  .about-box p { margin: 0; }
+  .about-box p + p { margin-top: 10px; }
+  .about-box a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .about-box a:hover { text-decoration: underline; }
+  .about-box code {
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.94em;
+    padding: 1px 4px;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 3px;
+    color: var(--text-dim);
+  }
+
+  /* ================================================================
+     Utilities
+     ================================================================ */
+  .hidden { display: none !important; }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  button:focus-visible { outline-offset: 3px; }
+
+  /* ================================================================
+     Responsive
+     ================================================================ */
+  @media (max-width: 520px) {
+    body { padding: 20px 12px 40px; }
+    .panel { padding: 16px; }
+    .panel-head h2 { font-size: 14px; }
+    .status-badge { max-width: 140px; font-size: 11px; }
+    .dropzone { padding: 22px 16px; }
+    .modal { padding: 16px; }
+  }
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div>
-        <h1>AnyKernel-WEBtool</h1>
-        <p class="subtitle">Universal browser-side AnyKernel3 flashable ZIP builder for Android kernels.</p>
-      </div>
-      <span class="badge" id="baseStatus">Loading ak3-base.zip...</span>
-    </header>
 
-    <section class="card">
-      <div class="section-title">1. Kernel &amp; Device Tree Files</div>
+<div class="app">
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="brand">
+      <h1>AnyKernel<span class="mono">::</span>WEBtool<span class="version">v1.0</span></h1>
+      <p>Build flashable AnyKernel3 zips in your browser.</p>
+    </div>
+    <div class="header-actions">
+      <span class="status-badge loading" id="baseStatus"><span class="dot"></span>Loading…</span>
+      <button class="icon-btn" id="settingsBtn" aria-label="Open settings">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- PANEL 1 — KERNEL -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Kernel file</h2>
+        <p>Drop a kernel image, or click to browse.</p>
+      </div>
 
       <div class="dropzone" id="dropzone">
-        <strong>Drop kernel image here or click to browse</strong>
-        <span>Supports Image.gz-dtb, Image.gz, Image, Image.lz4, Image.lz4-dtb, zImage</span>
+        <div class="dropzone-label">Drop kernel image</div>
+        <div class="dropzone-hint">Image.gz-dtb · Image.gz · Image · zImage</div>
         <div id="kernelPill" class="file-pill hidden"></div>
         <input type="file" id="kernelInput" class="hidden" />
       </div>
 
-      <div class="grid" style="margin-top: 14px;">
-        <div>
-          <label for="kernelTargetName">Filename Inside ZIP</label>
+      <div id="decisionPanel">
+        We'll detect your device family from the filename and pre-fill the right settings.
+      </div>
+
+      <div class="row" style="margin-top: 16px;">
+        <label class="field">
+          <span>Filename in zip</span>
           <input type="text" id="kernelTargetName" value="Image.gz-dtb" />
-          <div class="hint">Must match your uploaded file's name so AnyKernel3 detects it. Auto-filled on upload.</div>
-        </div>
-        <div>
-          <label for="outZipName">Output ZIP Filename</label>
+          <small class="help">Used by AnyKernel3 to detect the image type.</small>
+        </label>
+        <label class="field">
+          <span>Output zip name</span>
           <input type="text" id="outZipName" value="CustomKernel-AnyKernel3.zip" />
-          <div class="hint">Cosmetic — what you'll see in your Downloads folder.</div>
-        </div>
-        <div>
-          <label for="dtboInput">Optional <code>dtbo.img</code></label>
-          <input type="file" id="dtboInput" />
-          <div class="hint">Only if your kernel ships with a matching dtbo.</div>
-        </div>
-        <div>
-          <label for="dtbInput">Optional standalone <code>dtb</code></label>
-          <input type="file" id="dtbInput" />
-          <div class="hint">Only for older devices where the DTB is separate from the kernel.</div>
-        </div>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="section-title">
-        <span>2. AnyKernel3 Settings (<code>anykernel.sh</code>)</span>
-        <button type="button" class="btn-secondary" id="resetBtn" style="padding: 5px 10px; font-size: 0.78rem;">Reset Defaults</button>
-      </div>
-
-      <div class="grid">
-        <div>
-          <label for="kernelString">Kernel Banner (<code>kernel.string</code>)</label>
-          <input type="text" id="kernelString" value="Custom Kernel" />
-          <div class="hint">Shown in recovery. Purely cosmetic.</div>
-        </div>
-        <div>
-          <label for="deviceNames">Device Codenames (optional)</label>
-          <input type="text" id="deviceNames" placeholder="e.g. alioth, apollon" />
-          <div class="hint"><strong>Empty</strong> = universal. <strong>Filled</strong> = refuses to flash on other devices.</div>
-        </div>
-        <div>
-          <label for="bootBlock">Boot Partition (<code>BLOCK</code>)</label>
-          <select id="bootBlock">
-            <option value="auto" selected>auto — Auto-detect (recommended)</option>
-            <option value="boot">boot — Standard boot (Android ≤ 12)</option>
-            <option value="init_boot">init_boot — GKI 2.0 (Android 13+)</option>
-            <option value="vendor_boot">vendor_boot — Some OEMs (Samsung, Pixel 6+)</option>
-            <option value="recovery">recovery — Very old devices only</option>
-          </select>
-          <div class="hint" id="bootBlockHint"><strong>Leave on <code>auto</code>.</strong> Changes only when your filename suggests it.</div>
-        </div>
-        <div>
-          <label for="flashMode">Flash Mode</label>
-          <select id="flashMode">
-            <option value="dump" selected>dump_boot / write_boot — Standard</option>
-            <option value="split">split_boot / flash_boot — Skip ramdisk</option>
-          </select>
-          <div class="hint" id="flashModeHint">Use <strong>dump/write</strong> normally. <strong>split/flash</strong> only for <code>init_boot</code>/<code>vendor_boot</code>.</div>
-        </div>
-        <div>
-          <label for="slotMode">Partition Layout (<code>IS_SLOT_DEVICE</code>)</label>
-          <select id="slotMode">
-            <option value="auto" selected>auto — Auto-detect (recommended)</option>
-            <option value="0">0 — A-only</option>
-            <option value="1">1 — A/B seamless</option>
-          </select>
-          <div class="hint"><strong>Always use <code>auto</code>.</strong> AnyKernel3 detects slot suffix at flash time.</div>
-        </div>
-        <div>
-          <label for="vbmetaFlag">VBMeta Patching (<code>PATCH_VBMETA_FLAG</code>)</label>
-          <select id="vbmetaFlag">
-            <option value="auto" selected>auto — AK3 default (recommended)</option>
-            <option value="0">0 — Disabled</option>
-            <option value="1">1 — Force patch</option>
-          </select>
-          <div class="hint"><strong>Always use <code>auto</code>.</strong> Forcing can break Verified Boot.</div>
-        </div>
-      </div>
-
-      <div class="checks">
-        <label class="check-item">
-          <input type="checkbox" id="deviceCheck" />
-          Enable device check (<code>do.devicecheck=1</code>)
-        </label>
-        <label class="check-item">
-          <input type="checkbox" id="debugSuffix" />
-          Append <code>-debugging</code> suffix
-        </label>
-        <label class="check-item">
-          <input type="checkbox" id="useRepoScript" />
-          Use untouched <code>anykernel.sh</code> from repo
+          <small class="help">Just the download filename. Doesn't affect flashing.</small>
         </label>
       </div>
 
-      <details open style="margin-top: 14px;">
-        <summary style="color: #93c5fd; font-weight: 600;">📖 What should I choose? (auto-detected from your file)</summary>
-        <div id="decisionPanel" style="margin-top: 12px; padding: 14px; border-radius: 10px; background: #0b1220; border: 1px solid var(--border); font-size: 0.82rem; line-height: 1.55;">
-          <p style="margin: 0; color: var(--muted);">Upload your kernel image — this panel will tell you exactly what to pick.</p>
-        </div>
-      </details>
-
-      <details style="margin-top: 14px;">
-        <summary>Preview / manually edit generated <code>anykernel.sh</code></summary>
-        <div style="margin-top: 10px;">
-          <textarea id="scriptPreview" spellcheck="false"></textarea>
+      <details>
+        <summary>Add a separate dtbo or dtb file</summary>
+        <div class="row" style="margin-top: 8px;">
+          <label class="field">
+            <span>dtbo.img</span>
+            <input type="file" id="dtboInput" />
+          </label>
+          <label class="field">
+            <span>dtb</span>
+            <input type="file" id="dtbInput" />
+          </label>
         </div>
       </details>
     </section>
 
-    <section class="card">
-      <div class="actions">
-        <button type="button" class="btn-primary" id="buildBtn" disabled>Build &amp; Download Flashable ZIP</button>
+    <!-- PANEL 2 — CONFIGURATION -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Configuration</h2>
+        <p>The defaults work for most devices. Only change these if you know why.</p>
       </div>
-      <div class="log" id="log">Initializing template...</div>
-      <div class="hash-box" id="hashBox">
-        <span>SHA-256: <code id="sha256Out"></code></span>
-        <button type="button" class="btn-secondary" id="copyHashBtn" style="padding: 5px 10px; font-size: 0.76rem;">Copy</button>
+
+      <div class="field-group" style="margin-top: 0; padding-top: 0; border-top: none;">
+        <div class="group-label">Identity</div>
+        <div class="row">
+          <label class="field">
+            <span>Kernel banner</span>
+            <input type="text" id="kernelString" value="Custom Kernel" />
+            <small class="help">Shown in recovery while flashing. Cosmetic.</small>
+          </label>
+          <label class="field">
+            <span>Device codenames</span>
+            <input type="text" id="deviceNames" placeholder="alioth, apollon" />
+            <small class="help">Empty = flash on anything. Filled = refuses other devices.</small>
+          </label>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="group-label">Partition</div>
+        <div class="row">
+          <label class="field">
+            <span>Boot partition</span>
+            <select id="bootBlock">
+              <option value="auto" selected>auto — detect at flash time</option>
+              <option value="boot">boot — Android 12 and older</option>
+              <option value="init_boot">init_boot — Android 13+ (GKI 2.0)</option>
+              <option value="vendor_boot">vendor_boot — Samsung, Pixel 6+</option>
+              <option value="recovery">recovery — old devices only</option>
+            </select>
+            <small class="help" id="bootBlockHint">Leave on auto unless the file name says otherwise.</small>
+          </label>
+          <label class="field">
+            <span>Flash mode</span>
+            <select id="flashMode">
+              <option value="dump" selected>dump_boot / write_boot — standard</option>
+              <option value="split">split_boot / flash_boot — skip ramdisk</option>
+            </select>
+            <small class="help" id="flashModeHint">Only use split for init_boot or vendor_boot.</small>
+          </label>
+        </div>
+        <div class="row">
+          <label class="field">
+            <span>Slot layout</span>
+            <select id="slotMode">
+              <option value="auto" selected>auto — detect at flash time</option>
+              <option value="0">A-only</option>
+              <option value="1">A/B seamless</option>
+            </select>
+            <small class="help">Auto-detect handles this correctly.</small>
+          </label>
+          <label class="field">
+            <span>VBMeta patching</span>
+            <select id="vbmetaFlag">
+              <option value="auto" selected>auto — AK3 default</option>
+              <option value="0">disabled</option>
+              <option value="1">force patch</option>
+            </select>
+            <small class="help">Forcing can break Verified Boot on some devices.</small>
+          </label>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="group-label">Behavior</div>
+        <div class="checkboxes">
+          <label class="checkbox"><input type="checkbox" id="deviceCheck" /><span>Enforce device check</span></label>
+          <label class="checkbox"><input type="checkbox" id="debugSuffix" /><span>Add -debugging suffix</span></label>
+          <label class="checkbox"><input type="checkbox" id="useRepoScript" /><span>Use raw anykernel.sh</span></label>
+        </div>
+      </div>
+
+      <details>
+        <summary>Preview and edit anykernel.sh</summary>
+        <textarea id="scriptPreview" spellcheck="false"></textarea>
+      </details>
+    </section>
+
+    <!-- PANEL 3 — BUILD -->
+    <section class="panel">
+      <button type="button" class="primary" id="buildBtn" disabled>Build flashable zip</button>
+      <div class="status-log" id="log">Initializing template…</div>
+      <div class="hash-row" id="hashBox">
+        <code id="sha256Out"></code>
+        <button type="button" class="btn-text" id="copyHashBtn">Copy</button>
       </div>
     </section>
+
+  </main>
+</div>
+
+<!-- SETTINGS MODAL (fixed to viewport, no clipping) -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Settings</h2>
+      <button class="icon-btn" id="closeSettings" aria-label="Close settings">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="modal-row">
+      <span>Reset all fields</span>
+      <button class="btn-text danger" id="resetBtn">Reset</button>
+    </div>
+
+    <div class="modal-row">
+      <span>Template</span>
+      <span id="templateStatus" class="mono-value">loading…</span>
+    </div>
+
+    <div class="modal-row">
+      <span>About</span>
+      <button class="btn-text" id="aboutBtn">Show</button>
+    </div>
+
+    <div id="aboutContent" class="about-box">
+      <p>Made by <a href="https://github.com/anemia004/" target="_blank" rel="noopener">anemia004</a>. Everything runs in your browser — no uploads, no server, no tracking.</p>
+      <p>Forked from <a href="https://github.com/osm0sis/AnyKernel3" target="_blank" rel="noopener">osm0sis/AnyKernel3</a>, licensed GPLv3. See <code>LICENSE</code> in every zip produced by this tool.</p>
+    </div>
   </div>
+</div>
 
-  <script>
-    const EXEC_PREFIXES = ["tools/"];
-    const EXEC_FILES = new Set([
-      "anykernel.sh",
-      "META-INF/com/google/android/update-binary",
-      "META-INF/com/google/android/update-binary.sh"
-    ]);
-    const MODE_EXEC = (0o100755 << 16) >>> 0;
-    const MODE_FILE = (0o100644 << 16) >>> 0;
+<script>
+(function () {
+  /* ================================================================
+     Constants
+     ================================================================ */
+  const EXEC_PREFIXES = ["tools/"];
+  const EXEC_FILES = new Set([
+    "anykernel.sh",
+    "META-INF/com/google/android/update-binary",
+    "META-INF/com/google/android/update-binary.sh"
+  ]);
+  const MODE_EXEC = (0o100755 << 16) >>> 0;
+  const MODE_FILE = (0o100644 << 16) >>> 0;
 
-    const baseStatus = document.getElementById("baseStatus");
-    const dropzone = document.getElementById("dropzone");
-    const kernelInput = document.getElementById("kernelInput");
-    const kernelPill = document.getElementById("kernelPill");
-    const kernelTargetName = document.getElementById("kernelTargetName");
-    const outZipName = document.getElementById("outZipName");
-    const dtboInput = document.getElementById("dtboInput");
-    const dtbInput = document.getElementById("dtbInput");
-    const kernelString = document.getElementById("kernelString");
-    const deviceNames = document.getElementById("deviceNames");
-    const bootBlock = document.getElementById("bootBlock");
-    const slotMode = document.getElementById("slotMode");
-    const flashMode = document.getElementById("flashMode");
-    const vbmetaFlag = document.getElementById("vbmetaFlag");
-    const deviceCheck = document.getElementById("deviceCheck");
-    const debugSuffix = document.getElementById("debugSuffix");
-    const useRepoScript = document.getElementById("useRepoScript");
-    const scriptPreview = document.getElementById("scriptPreview");
-    const resetBtn = document.getElementById("resetBtn");
-    const buildBtn = document.getElementById("buildBtn");
-    const logEl = document.getElementById("log");
-    const hashBox = document.getElementById("hashBox");
-    const sha256Out = document.getElementById("sha256Out");
-    const copyHashBtn = document.getElementById("copyHashBtn");
+  /* ================================================================
+     DOM
+     ================================================================ */
+  const $ = id => document.getElementById(id);
+  const baseStatus      = $("baseStatus");
+  const templateStatus  = $("templateStatus");
+  const dropzone        = $("dropzone");
+  const kernelInput     = $("kernelInput");
+  const kernelPill      = $("kernelPill");
+  const kernelTargetName = $("kernelTargetName");
+  const outZipName      = $("outZipName");
+  const dtboInput       = $("dtboInput");
+  const dtbInput        = $("dtbInput");
+  const kernelString    = $("kernelString");
+  const deviceNames     = $("deviceNames");
+  const bootBlock       = $("bootBlock");
+  const slotMode        = $("slotMode");
+  const flashMode       = $("flashMode");
+  const vbmetaFlag      = $("vbmetaFlag");
+  const deviceCheck     = $("deviceCheck");
+  const debugSuffix     = $("debugSuffix");
+  const useRepoScript   = $("useRepoScript");
+  const scriptPreview   = $("scriptPreview");
+  const resetBtn        = $("resetBtn");
+  const buildBtn        = $("buildBtn");
+  const logEl           = $("log");
+  const hashBox         = $("hashBox");
+  const sha256Out       = $("sha256Out");
+  const copyHashBtn     = $("copyHashBtn");
+  const decisionPanel   = $("decisionPanel");
+  const bootBlockHint   = $("bootBlockHint");
+  const flashModeHint   = $("flashModeHint");
+  const settingsModal   = $("settingsModal");
+  const settingsBtn     = $("settingsBtn");
+  const closeSettings   = $("closeSettings");
+  const aboutBtn        = $("aboutBtn");
+  const aboutContent    = $("aboutContent");
 
-    let baseEntries = null;
-    let repoAnykernelText = "";
-    let selectedKernelFile = null;
+  /* ================================================================
+     State
+     ================================================================ */
+  let baseEntries        = null;
+  let repoAnykernelText  = "";
+  let selectedKernelFile = null;
 
-    function setLog(text, type = "") {
-      logEl.textContent = text;
-      logEl.className = `log${type ? " " + type : ""}`;
+  /* ================================================================
+     Utilities
+     ================================================================ */
+  function setLog(text, type = "") {
+    logEl.textContent = text;
+    logEl.className = "status-log" + (type ? " " + type : "");
+  }
+
+  function updateBuildReady() {
+    buildBtn.disabled = !(baseEntries && selectedKernelFile);
+  }
+
+  function setBadge(text, kind) {
+    baseStatus.innerHTML = `<span class="dot"></span>${text}`;
+    baseStatus.className = "status-badge" + (kind ? " " + kind : "");
+  }
+
+  /* ================================================================
+     anykernel.sh generation
+     ================================================================ */
+  function generateAnykernelSh() {
+    if (useRepoScript.checked && repoAnykernelText) {
+      return repoAnykernelText.replace(/\r\n/g, "\n");
     }
+    const names = deviceNames.value.split(",").map(s => s.trim()).filter(Boolean);
+    const deviceLines = names.length
+      ? names.map((n, i) => `device.name${i + 1}=${n}`).join("\n")
+      : "device.name1=";
+    const kStr = (kernelString.value || "Custom Kernel").replace(/'/g, "");
+    const blk  = (bootBlock.value || "auto").trim();
+    const installCmds = flashMode.value === "split"
+      ? [
+          "split_boot; # use split_boot to skip ramdisk unpack, e.g. for devices with init_boot ramdisk",
+          "flash_boot; # use flash_boot to skip ramdisk repack, e.g. for devices with init_boot ramdisk"
+        ]
+      : [
+          "dump_boot; # use split_boot to skip ramdisk unpack, e.g. for devices with init_boot ramdisk",
+          "write_boot; # use flash_boot to skip ramdisk repack, e.g. for devices with init_boot ramdisk"
+        ];
+    return [
+      "### AnyKernel3 Ramdisk Mod Script",
+      "## osm0sis and anemia004",
+      "### AnyKernel setup",
+      "# global properties",
+      "properties() { '",
+      `kernel.string=${kStr}`,
+      `do.devicecheck=${deviceCheck.checked ? 1 : 0}`,
+      "do.modules=0",
+      "do.systemless=1",
+      "do.cleanup=1",
+      "do.cleanuponabort=0",
+      deviceLines,
+      "supported.versions=",
+      "supported.patchlevels=",
+      "supported.vendorpatchlevels=",
+      "'; } # end properties",
+      "",
+      "### AnyKernel install",
+      "## boot files attributes",
+      "boot_attributes() {",
+      "set_perm_recursive 0 0 755 644 $RAMDISK/*;",
+      "set_perm_recursive 0 0 750 750 $RAMDISK/init* $RAMDISK/sbin;",
+      "} # end attributes",
+      "",
+      "# boot shell variables",
+      `BLOCK=${blk};`,
+      `IS_SLOT_DEVICE=${slotMode.value};`,
+      "RAMDISK_COMPRESSION=auto;",
+      `PATCH_VBMETA_FLAG=${vbmetaFlag.value};`,
+      "",
+      "# import functions/variables and setup patching - see for reference (DO NOT REMOVE)",
+      ". tools/ak3-core.sh;",
+      "",
+      "# boot install",
+      installCmds[0],
+      installCmds[1],
+      "## end boot install",
+      ""
+    ].join("\n");
+  }
 
-    function updateBuildReady() {
-      buildBtn.disabled = !(baseEntries && selectedKernelFile);
-    }
+  function syncPreview() {
+    scriptPreview.value = generateAnykernelSh();
+    scriptPreview.readOnly = useRepoScript.checked;
+  }
 
-    function generateAnykernelSh() {
-      if (useRepoScript.checked && repoAnykernelText) {
-        return repoAnykernelText.replace(/\r\n/g, "\n");
+  [
+    kernelString, deviceNames, bootBlock, slotMode,
+    flashMode, vbmetaFlag, deviceCheck, useRepoScript
+  ].forEach(el => {
+    el.addEventListener("input", syncPreview);
+    el.addEventListener("change", syncPreview);
+  });
+
+  /* ================================================================
+     Classification
+     ================================================================ */
+  function classifyKernelImage(filename) {
+    const name = filename.toLowerCase();
+    if (name.includes("init_boot")) return {
+      kind: "gki-init_boot", bootBlock: "init_boot", flashMode: "split",
+      tag: "GKI 2.0 — init_boot device (Android 13+)",
+      reason: "Filename contains <code>init_boot</code>. Kernel goes into <code>init_boot</code> with ramdisk unpack skipped — picking <code>init_boot</code> + <code>split_boot</code>."
+    };
+    if (name.includes("vendor_boot") || name.includes("vendor_kernel_boot")) return {
+      kind: "gki-vendor_boot", bootBlock: "vendor_boot", flashMode: "split",
+      tag: "GKI — vendor_boot device (Samsung, Pixel 6+)",
+      reason: "Filename contains <code>vendor_boot</code>. Kernel goes into <code>vendor_boot</code> — picking <code>vendor_boot</code> + <code>split_boot</code>."
+    };
+    if (name.includes("recovery")) return {
+      kind: "recovery", bootBlock: "recovery", flashMode: "dump",
+      tag: "Legacy — kernel lives in recovery",
+      reason: "Filename contains <code>recovery</code>. Picking <code>recovery</code> + <code>dump_boot</code>."
+    };
+    if (/-dtb(\.|$)/.test(name)) return {
+      kind: "legacy-dtb", bootBlock: "boot", flashMode: "dump",
+      tag: "Legacy device — kernel + DTB in boot",
+      reason: "Filename ends in <code>-dtb</code>. Kernel and device tree are bundled in <code>boot</code> — picking <code>boot</code> + <code>dump_boot</code>."
+    };
+    if (["image.gz","image","zimage","image.lz4","image.bz2"].includes(name)) return {
+      kind: "bare-image", bootBlock: "auto", flashMode: "dump",
+      tag: "Might be legacy or GKI 2.0 — no -dtb suffix",
+      reason: "Bare kernel without <code>-dtb</code>. Usually GKI 2.0 (Android 13+), but some older devices also ship bare kernels.<br><br>If yours is <strong>Android 13+</strong>, set <code>init_boot</code> + <code>split_boot</code>. Otherwise, leave on <code>auto</code>."
+    };
+    return {
+      kind: "unknown", bootBlock: "auto", flashMode: "dump",
+      tag: "Filename not recognized — using safe defaults",
+      reason: "No recognizable pattern in the filename. Leaving everything on <code>auto</code> — AnyKernel3 will detect the partition and ramdisk format at flash time."
+    };
+  }
+
+  function applyKernelClassification(file) {
+    const info = classifyKernelImage(file.name);
+    bootBlock.value = info.bootBlock;
+    flashMode.value = info.flashMode;
+    bootBlockHint.innerHTML = info.reason;
+
+    decisionPanel.classList.add("detected");
+    decisionPanel.innerHTML = `
+      <div class="detected-kind">${info.tag}</div>
+      <div class="detected-reason">${info.reason}</div>
+    `;
+    syncPreview();
+  }
+
+  function resetDecisionPanel() {
+    decisionPanel.classList.remove("detected");
+    decisionPanel.innerHTML = "We'll detect your device family from the filename and pre-fill the right settings.";
+  }
+
+  /* ================================================================
+     File handling
+     ================================================================ */
+  function handleKernelFile(file) {
+    if (!file) return;
+    selectedKernelFile = file;
+    kernelPill.textContent = `${file.name} — ${(file.size / 1048576).toFixed(2)} MB`;
+    kernelPill.classList.remove("hidden");
+    kernelTargetName.value = file.name;
+    applyKernelClassification(file);
+    setLog(`Loaded ${file.name}. Review the detected settings, then build.`);
+    updateBuildReady();
+  }
+
+  dropzone.addEventListener("click", () => kernelInput.click());
+  kernelInput.addEventListener("change", () => handleKernelFile(kernelInput.files[0]));
+  dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+  dropzone.addEventListener("drop", e => {
+    e.preventDefault();
+    dropzone.classList.remove("dragover");
+    if (e.dataTransfer.files.length) handleKernelFile(e.dataTransfer.files[0]);
+  });
+
+  /* ================================================================
+     Hash copy
+     ================================================================ */
+  copyHashBtn.addEventListener("click", async () => {
+    if (!sha256Out.textContent) return;
+    const text = sha256Out.textContent;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
       }
-      const names = deviceNames.value.split(",").map(s => s.trim()).filter(Boolean);
-      const deviceLines = names.length
-        ? names.map((n, i) => `device.name${i + 1}=${n}`).join("\n")
-        : "device.name1=";
-      const kStr = (kernelString.value || "Custom Kernel").replace(/'/g, "");
-      const blk = (bootBlock.value || "auto").trim();
-      const installCmds = flashMode.value === "split"
-        ? [
-            "split_boot; # use split_boot to skip ramdisk unpack, e.g. for devices with init_boot ramdisk",
-            "flash_boot; # use flash_boot to skip ramdisk repack, e.g. for devices with init_boot ramdisk"
-          ]
-        : [
-            "dump_boot; # use split_boot to skip ramdisk unpack, e.g. for devices with init_boot ramdisk",
-            "write_boot; # use flash_boot to skip ramdisk repack, e.g. for devices with init_boot ramdisk"
-          ];
-      return [
-        "### AnyKernel3 Ramdisk Mod Script",
-        "## osm0sis and anemia004",
-        "### AnyKernel setup",
-        "# global properties",
-        "properties() { '",
-        `kernel.string=${kStr}`,
-        `do.devicecheck=${deviceCheck.checked ? 1 : 0}`,
-        "do.modules=0",
-        "do.systemless=1",
-        "do.cleanup=1",
-        "do.cleanuponabort=0",
-        deviceLines,
-        "supported.versions=",
-        "supported.patchlevels=",
-        "supported.vendorpatchlevels=",
-        "'; } # end properties",
-        "",
-        "### AnyKernel install",
-        "## boot files attributes",
-        "boot_attributes() {",
-        "set_perm_recursive 0 0 755 644 $RAMDISK/*;",
-        "set_perm_recursive 0 0 750 750 $RAMDISK/init* $RAMDISK/sbin;",
-        "} # end attributes",
-        "",
-        "# boot shell variables",
-        `BLOCK=${blk};`,
-        `IS_SLOT_DEVICE=${slotMode.value};`,
-        "RAMDISK_COMPRESSION=auto;",
-        `PATCH_VBMETA_FLAG=${vbmetaFlag.value};`,
-        "",
-        "# import functions/variables and setup patching - see for reference (DO NOT REMOVE)",
-        ". tools/ak3-core.sh;",
-        "",
-        "# boot install",
-        installCmds[0],
-        installCmds[1],
-        "## end boot install",
-        ""
-      ].join("\n");
+      copyHashBtn.textContent = "Copied";
+    } catch {
+      copyHashBtn.textContent = "Failed";
     }
+    setTimeout(() => (copyHashBtn.textContent = "Copy"), 1500);
+  });
 
-    function syncPreview() {
-      scriptPreview.value = generateAnykernelSh();
-      scriptPreview.readOnly = useRepoScript.checked;
+  async function computeSha256(bytes) {
+    if (!crypto?.subtle) return null;
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest))
+      .map(b => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+
+  function isExecutablePath(path) {
+    return EXEC_FILES.has(path) || EXEC_PREFIXES.some(p => path.startsWith(p));
+  }
+
+  /* ================================================================
+     Load template
+     ================================================================ */
+  async function loadBaseTemplate() {
+    if (typeof fflate === "undefined" || typeof fflate.unzipSync !== "function") {
+      setBadge("fflate missing", "error");
+      templateStatus.textContent = "fflate missing";
+      setLog("Error: fflate.min.js failed to load. Confirm it exists at the repo root.", "error");
+      return;
     }
+    try {
+      const res = await fetch("./ak3-base.zip", { cache: "no-cache" });
+      if (!res.ok) throw new Error(`HTTP ${res.status} loading ak3-base.zip`);
+      const raw = new Uint8Array(await res.arrayBuffer());
+      const unzipped = fflate.unzipSync(raw);
 
-    [kernelString, deviceNames, bootBlock, slotMode, flashMode, vbmetaFlag, deviceCheck, useRepoScript]
-      .forEach(el => { el.addEventListener("input", syncPreview); el.addEventListener("change", syncPreview); });
-
-    resetBtn.addEventListener("click", () => {
-      kernelString.value = "Custom Kernel";
-      deviceNames.value = "";
-      bootBlock.value = "auto";
-      slotMode.value = "auto";
-      flashMode.value = "dump";
-      vbmetaFlag.value = "auto";
-      deviceCheck.checked = false;
-      debugSuffix.checked = false;
-      useRepoScript.checked = false;
+      baseEntries = {};
+      let fileCount = 0;
+      for (const [path, data] of Object.entries(unzipped)) {
+        if (path.endsWith("/")) continue;
+        baseEntries[path] = data;
+        fileCount += 1;
+      }
+      if (baseEntries["anykernel.sh"]) {
+        repoAnykernelText = fflate.strFromU8(baseEntries["anykernel.sh"]);
+      }
+      setBadge(`Ready · ${fileCount} files`, "ready");
+      templateStatus.textContent = `${fileCount} files`;
       syncPreview();
+      setLog("Template loaded. Drop your kernel image to begin.", "ok");
       updateBuildReady();
-    });
-
-    function classifyKernelImage(filename) {
-      const name = filename.toLowerCase();
-      if (name.includes("init_boot")) return {
-        kind: "gki-init_boot", bootBlock: "init_boot", flashMode: "split",
-        explain: "Filename contains <code>init_boot</code> → GKI 2.0 device (Android 13+). Kernel goes into the <code>init_boot</code> partition with ramdisk unpacking skipped.",
-        tag: "📱 GKI 2.0 (Android 13+, init_boot)"
-      };
-      if (name.includes("vendor_boot") || name.includes("vendor_kernel_boot")) return {
-        kind: "gki-vendor_boot", bootBlock: "vendor_boot", flashMode: "split",
-        explain: "Filename contains <code>vendor_boot</code> → GKI device using vendor_boot (Samsung, Pixel 6+).",
-        tag: "📱 GKI (vendor_boot — Samsung / Pixel 6+)"
-      };
-      if (name.includes("recovery")) return {
-        kind: "recovery", bootBlock: "recovery", flashMode: "dump",
-        explain: "Filename contains <code>recovery</code> → very old device with kernel in the recovery partition.",
-        tag: "📱 Very old device (kernel in recovery)"
-      };
-      if (/-dtb(\.|$)/.test(name)) return {
-        kind: "legacy-dtb", bootBlock: "boot", flashMode: "dump",
-        explain: "Filename ends in <code>-dtb</code> → legacy device where kernel + device tree are bundled in the <code>boot</code> partition.",
-        tag: "📱 Legacy device (pre-GKI, Android ≤ 12)"
-      };
-      if (["image.gz","image","zimage","image.lz4","image.bz2"].includes(name)) return {
-        kind: "bare-image", bootBlock: "auto", flashMode: "dump",
-        explain: "Filename is a bare kernel without <code>-dtb</code> suffix. Usually GKI 2.0 (Android 13+), but some older devices also ship bare kernels.<br><br>👉 <strong>Android ≤ 12</strong> → leave on <code>auto</code> / <code>dump</code>.<br>👉 <strong>Android 13+ (GKI 2.0)</strong> → change Boot Partition to <code>init_boot</code> and Flash Mode to <code>split_boot/flash_boot</code>.",
-        tag: "📱 Ambiguous — could be legacy or GKI 2.0"
-      };
-      return {
-        kind: "unknown", bootBlock: "auto", flashMode: "dump",
-        explain: "Filename not recognized. <code>auto</code> is the safest default — AnyKernel3 detects partition and ramdisk format at flash time.",
-        tag: "📱 Unknown — using safe defaults"
-      };
+    } catch (err) {
+      setBadge("Template load failed", "error");
+      templateStatus.textContent = "failed";
+      setLog(
+        `Error loading ./ak3-base.zip: ${err.message}\nMake sure the GitHub Actions workflow deployed successfully.`,
+        "error"
+      );
     }
+  }
 
-    function applyKernelClassification(file) {
-      const info = classifyKernelImage(file.name);
-      bootBlock.value = info.bootBlock;
-      flashMode.value = info.flashMode;
-      document.getElementById("bootBlockHint").innerHTML = info.explain;
-      const panel = document.getElementById("decisionPanel");
-      panel.innerHTML = `
-        <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
-          <span style="font-size:0.95rem; font-weight:600; color:#f1f5f9;">${info.tag}</span>
-        </div>
-        <p style="margin: 0 0 12px; color:#cbd5e1;">${info.explain}</p>
-        <table style="width:100%; border-collapse:collapse; font-size:0.8rem; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">
-          <tr style="border-bottom:1px solid #1f2937;"><td style="padding:6px 8px; color:#94a3b8;">BLOCK</td><td style="padding:6px 8px; color:#a7f3d0;">${info.bootBlock}</td></tr>
-          <tr style="border-bottom:1px solid #1f2937;"><td style="padding:6px 8px; color:#94a3b8;">Flash mode</td><td style="padding:6px 8px; color:#a7f3d0;">${info.flashMode === "split" ? "split_boot / flash_boot" : "dump_boot / write_boot"}</td></tr>
-          <tr style="border-bottom:1px solid #1f2937;"><td style="padding:6px 8px; color:#94a3b8;">IS_SLOT_DEVICE</td><td style="padding:6px 8px; color:#a7f3d0;">auto</td></tr>
-          <tr><td style="padding:6px 8px; color:#94a3b8;">PATCH_VBMETA_FLAG</td><td style="padding:6px 8px; color:#a7f3d0;">auto</td></tr>
-        </table>
-        <p style="margin:12px 0 0; font-size:0.76rem; color:#64748b;">You can still override any dropdown above.</p>
-      `;
-      syncPreview();
+  /* ================================================================
+     Build
+     ================================================================ */
+  buildBtn.addEventListener("click", async () => {
+    if (!baseEntries || !selectedKernelFile) return;
+    const blk = (bootBlock.value || "auto").trim();
+    if (flashMode.value === "split" && blk === "boot") {
+      if (!confirm(
+        "Flash mode is split_boot/flash_boot but BLOCK is 'boot'.\n\n" +
+        "split_boot is only needed for init_boot / vendor_boot devices.\n\n" +
+        "Continue anyway?"
+      )) return;
     }
+    buildBtn.disabled = true;
+    hashBox.classList.remove("visible");
 
-    function handleKernelFile(file) {
-      if (!file) return;
-      selectedKernelFile = file;
-      kernelPill.textContent = `${file.name} (${(file.size / 1048576).toFixed(2)} MB)`;
-      kernelPill.classList.remove("hidden");
-      kernelTargetName.value = file.name;
-      applyKernelClassification(file);
-      setLog(`Detected: ${classifyKernelImage(file.name).kind}. Review the decision panel, then build.`);
+    try {
+      setLog("Preparing archive entries…");
+      const zipPayload = {};
+      const now = new Date();
+
+      for (const [path, data] of Object.entries(baseEntries)) {
+        if (path === "anykernel.sh") continue;
+        const exec = isExecutablePath(path);
+        zipPayload[path] = [data, { level: 6, os: 3, attrs: exec ? MODE_EXEC : MODE_FILE, mtime: now }];
+      }
+
+      zipPayload["anykernel.sh"] = [
+        fflate.strToU8(scriptPreview.value.replace(/\r\n/g, "\n")),
+        { level: 6, os: 3, attrs: MODE_EXEC, mtime: now }
+      ];
+
+      const kTarget = (kernelTargetName.value || "Image.gz-dtb").trim();
+      const kBytes  = new Uint8Array(await selectedKernelFile.arrayBuffer());
+      zipPayload[kTarget] = [kBytes, { level: 0, os: 3, attrs: MODE_FILE, mtime: now }];
+
+      if (dtboInput.files[0]) {
+        zipPayload["dtbo.img"] = [new Uint8Array(await dtboInput.files[0].arrayBuffer()), { level: 0, os: 3, attrs: MODE_FILE, mtime: now }];
+      }
+      if (dtbInput.files[0]) {
+        zipPayload["dtb"] = [new Uint8Array(await dtbInput.files[0].arrayBuffer()), { level: 0, os: 3, attrs: MODE_FILE, mtime: now }];
+      }
+
+      setLog("Packing ZIP in browser…");
+      const zipped = fflate.zipSync(zipPayload);
+
+      let baseName = (outZipName.value || "CustomKernel-AnyKernel3.zip").trim().replace(/\.zip$/i, "");
+      if (debugSuffix.checked && !baseName.endsWith("-debugging")) baseName += "-debugging";
+      const finalName = `${baseName}.zip`;
+
+      const blob = new Blob([zipped], { type: "application/zip" });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement("a");
+      a.href = url;
+      a.download = finalName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+
+      const packedNames = Object.keys(zipPayload).sort();
+      const hash = await computeSha256(zipped);
+      if (hash) {
+        sha256Out.textContent = hash;
+        hashBox.classList.add("visible");
+      }
+
+      setLog(
+        `Built ${finalName} (${(blob.size / 1048576).toFixed(2)} MB)\n` +
+        `Packed ${packedNames.length} files:\n- ${packedNames.join("\n- ")}`,
+        "ok"
+      );
+    } catch (err) {
+      setLog(`Build failed: ${err.message}`, "error");
+    } finally {
       updateBuildReady();
     }
+  });
 
-    dropzone.addEventListener("click", () => kernelInput.click());
-    kernelInput.addEventListener("change", () => handleKernelFile(kernelInput.files[0]));
-    dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
-    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
-    dropzone.addEventListener("drop", e => {
-      e.preventDefault();
-      dropzone.classList.remove("dragover");
-      if (e.dataTransfer.files.length) handleKernelFile(e.dataTransfer.files[0]);
-    });
-
-    copyHashBtn.addEventListener("click", async () => {
-      if (!sha256Out.textContent) return;
-      const text = sha256Out.textContent;
-      try {
-        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
-        else { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
-        copyHashBtn.textContent = "Copied";
-      } catch { copyHashBtn.textContent = "Copy failed"; }
-      setTimeout(() => (copyHashBtn.textContent = "Copy"), 1500);
-    });
-
-    async function computeSha256(bytes) {
-      if (!crypto?.subtle) return null;
-      const digest = await crypto.subtle.digest("SHA-256", bytes);
-      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+  /* ================================================================
+     Settings modal
+     ================================================================ */
+  settingsBtn.addEventListener("click", () => settingsModal.classList.add("open"));
+  closeSettings.addEventListener("click", () => settingsModal.classList.remove("open"));
+  settingsModal.addEventListener("click", e => {
+    if (e.target === settingsModal) settingsModal.classList.remove("open");
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && settingsModal.classList.contains("open")) {
+      settingsModal.classList.remove("open");
     }
+  });
 
-    function isExecutablePath(path) {
-      return EXEC_FILES.has(path) || EXEC_PREFIXES.some(p => path.startsWith(p));
-    }
+  aboutBtn.addEventListener("click", () => {
+    aboutContent.classList.toggle("visible");
+    aboutBtn.textContent = aboutContent.classList.contains("visible") ? "Hide" : "Show";
+  });
 
-    async function loadBaseTemplate() {
-      if (typeof fflate === "undefined" || typeof fflate.unzipSync !== "function") {
-        baseStatus.textContent = "fflate.min.js missing";
-        setLog("Error: fflate.min.js failed to load.", "err");
-        return;
-      }
-      try {
-        const res = await fetch("./ak3-base.zip", { cache: "no-cache" });
-        if (!res.ok) throw new Error(`HTTP ${res.status} loading ak3-base.zip`);
-        const raw = new Uint8Array(await res.arrayBuffer());
-        const unzipped = fflate.unzipSync(raw);
-        baseEntries = {};
-        let fileCount = 0;
-        for (const [path, data] of Object.entries(unzipped)) {
-          if (path.endsWith("/")) continue;
-          baseEntries[path] = data;
-          fileCount += 1;
-        }
-        if (baseEntries["anykernel.sh"]) repoAnykernelText = fflate.strFromU8(baseEntries["anykernel.sh"]);
-        baseStatus.textContent = `Template ready (${fileCount} files)`;
-        syncPreview();
-        setLog("Template loaded. Drop your kernel image to begin.");
-        updateBuildReady();
-      } catch (err) {
-        baseStatus.textContent = "Template load failed";
-        setLog(`Error loading ./ak3-base.zip: ${err.message}`, "err");
-      }
-    }
+  resetBtn.addEventListener("click", () => {
+    kernelString.value = "Custom Kernel";
+    deviceNames.value = "";
+    bootBlock.value = "auto";
+    slotMode.value = "auto";
+    flashMode.value = "dump";
+    vbmetaFlag.value = "auto";
+    deviceCheck.checked = false;
+    debugSuffix.checked = false;
+    useRepoScript.checked = false;
+    bootBlockHint.textContent = "Leave on auto unless the file name says otherwise.";
+    flashModeHint.textContent = "Only use split for init_boot or vendor_boot.";
+    if (selectedKernelFile) applyKernelClassification(selectedKernelFile);
+    else { resetDecisionPanel(); syncPreview(); }
+    updateBuildReady();
+  });
 
-    buildBtn.addEventListener("click", async () => {
-      if (!baseEntries || !selectedKernelFile) return;
-      const blk = (bootBlock.value || "auto").trim();
-      if (flashMode.value === "split" && blk === "boot") {
-        if (!confirm("⚠️ Flash mode is split_boot/flash_boot but BLOCK is 'boot'.\n\nsplit_boot is only needed for init_boot / vendor_boot devices.\n\nContinue anyway?")) return;
-      }
-      buildBtn.disabled = true;
-      hashBox.style.display = "none";
-      try {
-        setLog("Preparing archive entries...");
-        const zipPayload = {};
-        const now = new Date();
-        for (const [path, data] of Object.entries(baseEntries)) {
-          if (path === "anykernel.sh") continue;
-          const exec = isExecutablePath(path);
-          zipPayload[path] = [data, { level: 6, os: 3, attrs: exec ? MODE_EXEC : MODE_FILE, mtime: now }];
-        }
-        zipPayload["anykernel.sh"] = [fflate.strToU8(scriptPreview.value.replace(/\r\n/g, "\n")), { level: 6, os: 3, attrs: MODE_EXEC, mtime: now }];
-        const kTarget = (kernelTargetName.value || "Image.gz-dtb").trim();
-        const kBytes = new Uint8Array(await selectedKernelFile.arrayBuffer());
-        zipPayload[kTarget] = [kBytes, { level: 0, os: 3, attrs: MODE_FILE, mtime: now }];
-        if (dtboInput.files[0]) zipPayload["dtbo.img"] = [new Uint8Array(await dtboInput.files[0].arrayBuffer()), { level: 0, os: 3, attrs: MODE_FILE, mtime: now }];
-        if (dtbInput.files[0]) zipPayload["dtb"] = [new Uint8Array(await dtbInput.files[0].arrayBuffer()), { level: 0, os: 3, attrs: MODE_FILE, mtime: now }];
-
-        setLog("Packing ZIP with fflate...");
-        const zipped = fflate.zipSync(zipPayload);
-        let baseName = (outZipName.value || "CustomKernel-AnyKernel3.zip").trim().replace(/\.zip$/i, "");
-        if (debugSuffix.checked && !baseName.endsWith("-debugging")) baseName += "-debugging";
-        const finalName = `${baseName}.zip`;
-
-        const blob = new Blob([zipped], { type: "application/zip" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url; a.download = finalName;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
-
-        const packedNames = Object.keys(zipPayload).sort();
-        const hash = await computeSha256(zipped);
-        if (hash) { sha256Out.textContent = hash; hashBox.style.display = "flex"; }
-        setLog(`Built ${finalName} (${(blob.size / 1048576).toFixed(2)} MB)\nPacked ${packedNames.length} files:\n- ${packedNames.join("\n- ")}`, "ok");
-      } catch (err) {
-        setLog(`Build failed: ${err.message}`, "err");
-      } finally {
-        updateBuildReady();
-      }
-    });
-
-    loadBaseTemplate();
-  </script>
+  /* ================================================================
+     Init
+     ================================================================ */
+  loadBaseTemplate();
+})();
+</script>
 </body>
 </html>
